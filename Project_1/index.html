@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow - Study Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="nav-container">
+      <a href="#" class="logo">StudyFlow</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <nav class="main-nav" id="mainNav">
+        <ul class="nav-links">
+          <li><a href="#dashboard">Dashboard</a></li>
+          <li><a href="#planner">Tasks</a></li>
+          <li><a href="#subjects">Subjects</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-container">
+
+    <section id="dashboard" class="dashboard-section">
+      <div class="stats-grid">
+        <article class="stat-card">
+          <h3>Total Tasks</h3>
+          <p class="stat-number" id="totalTasksCount">0</p>
+        </article>
+        <article class="stat-card">
+          <h3>Completed</h3>
+          <p class="stat-number" id="completedTasksCount">0</p>
+        </article>
+        <article class="stat-card">
+          <h3>Pending</h3>
+          <p class="stat-number" id="pendingTasksCount">0</p>
+        </article>
+        <article class="stat-card progress-card">
+          <h3>Overall Progress</h3>
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+          </div>
+          <span class="progress-text" id="progressPercentage">0%</span>
+        </article>
+      </div>
+    </section>
+
+    <div class="planner-layout" id="planner">
+      <section class="form-section">
+        <h2>Add New Task</h2>
+        <form id="taskForm" class="task-form">
+          <div class="form-group">
+            <label for="taskTitle">Task Title</label>
+            <input type="text" id="taskTitle" placeholder="e.g., Complete Chapter 3 Notes" required>
+          </div>
+
+          <div class="form-group">
+            <label for="taskSubject">Subject</label>
+            <select id="taskSubject" required>
+              <option value="Computer Science">Computer Science</option>
+              <option value="Mathematics">Mathematics</option>
+              <option value="Database Systems">Database Systems</option>
+              <option value="Web Development">Web Development</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="taskPriority">Priority</label>
+            <select id="taskPriority">
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="taskDate">Due Date</label>
+            <input type="date" id="taskDate" required>
+          </div>
+
+          <button type="submit" class="submit-btn">Add Task</button>
+        </form>
+      </section>
+
+      <section class="tasks-section">
+        <div class="tasks-header">
+          <h2>My Tasks</h2>
+          <div class="filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="pending">Pending</button>
+            <button class="filter-btn" data-filter="completed">Completed</button>
+          </div>
+        </div>
+
+        <div id="taskList" class="task-list"></div>
+      </section>
+    </div>
+
+    <section id="subjects" class="subjects-section">
+      <h2>Subjects Overview</h2>
+      <div class="subjects-grid">
+        <article class="subject-card">
+          <h3>Computer Science</h3>
+          <p>Core programming, algorithms, and theory review.</p>
+        </article>
+        <article class="subject-card">
+          <h3>Mathematics</h3>
+          <p>Calculus, problem sets, and linear algebra exercises.</p>
+        </article>
+        <article class="subject-card">
+          <h3>Database Systems</h3>
+          <p>SQL schema design, queries, and normalization tasks.</p>
+        </article>
+        <article class="subject-card">
+          <h3>Web Development</h3>
+          <p>Frontend layouts, responsive UI styling, and scripts.</p>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 StudyFlow. Built for student productivity.</p>
+    
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
