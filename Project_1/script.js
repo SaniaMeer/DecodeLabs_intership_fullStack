@@ -1,22 +1,6 @@
-let tasks = JSON.parse(localStorage.getItem('study_tasks')) || [
-  {
-    id: 1,
-    title: 'Review Responsive Grid Concepts',
-    subject: 'Web Development',
-    priority: 'High',
-    date: '2026-08-28',
-    completed: false
-  },
-  {
-    id: 2,
-    title: 'Complete Linear Algebra Set',
-    subject: 'Mathematics',
-    priority: 'Medium',
-    date: '2026-08-30',
-    completed: true
-  }
-];
+const API_URL = 'http://localhost:3000/api/tasks';
 
+let tasks = [];
 let currentFilter = 'all';
 
 const taskForm = document.getElementById('taskForm');
@@ -31,106 +15,149 @@ const pendingTasksCount = document.getElementById('pendingTasksCount');
 const progressBarFill = document.getElementById('progressBarFill');
 const progressPercentage = document.getElementById('progressPercentage');
 
-function saveTasks() {
-  localStorage.setItem('study_tasks', JSON.stringify(tasks));
+async function fetchTasks() {
+  try {
+    const res = await fetch(API_URL);
+    const json = await res.json();
+    tasks = json.data || [];
+    renderTasks();
+  } catch (err) {
+    console.error('Fetch error:', err);
+  }
+}
+
+async function addTask(e) {
+  e.preventDefault();
+
+  const newTask = {
+    title: document.getElementById('taskTitle').value.trim(),
+    subject: document.getElementById('taskSubject').value,
+    priority: document.getElementById('taskPriority').value,
+    date: document.getElementById('taskDate').value
+  };
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newTask)
+    });
+
+    const json = await res.json();
+    if (json.success) {
+      tasks.push(json.data);
+      renderTasks();
+      taskForm.reset();
+    }
+  } catch (err) {
+    console.error('Add error:', err);
+  }
+}
+
+async function toggleTask(id) {
+  const task = tasks.find(t => String(t.id) === String(id));
+  if (!task) return;
+
+  const targetStatus = !task.completed;
+
+  try {
+    const res = await fetch(`${API_URL}/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ completed: targetStatus })
+    });
+
+    const json = await res.json();
+    if (json.success) {
+      task.completed = json.data.completed;
+      renderTasks();
+    }
+  } catch (err) {
+    console.error('Toggle error:', err);
+  }
+}
+
+async function deleteTask(id) {
+  try {
+    const res = await fetch(`${API_URL}/${id}`, {
+      method: 'DELETE'
+    });
+
+    const json = await res.json();
+    if (json.success) {
+      tasks = tasks.filter(t => String(t.id) !== String(id));
+      renderTasks();
+    }
+  } catch (err) {
+    console.error('Delete error:', err);
+  }
 }
 
 function updateMetrics() {
   const total = tasks.length;
-  const completed = tasks.filter(task => task.completed).length;
+  const completed = tasks.filter(t => Boolean(t.completed)).length;
   const pending = total - completed;
   const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
 
   totalTasksCount.textContent = total;
   completedTasksCount.textContent = completed;
   pendingTasksCount.textContent = pending;
-  progressBarFill.style.width = percentage + '%';
-  progressPercentage.textContent = percentage + '%';
+  progressBarFill.style.width = `${percentage}%`;
+  progressPercentage.textContent = `${percentage}%`;
 }
 
 function renderTasks() {
   taskList.innerHTML = '';
 
-  const filteredTasks = tasks.filter(task => {
-    if (currentFilter === 'pending') return !task.completed;
-    if (currentFilter === 'completed') return task.completed;
+  const filteredTasks = tasks.filter(t => {
+    if (currentFilter === 'pending') return !t.completed;
+    if (currentFilter === 'completed') return t.completed;
     return true;
   });
 
   if (filteredTasks.length === 0) {
     taskList.innerHTML = '<p class="empty-message">No tasks found for this view.</p>';
-    updateMetrics();
-    return;
-  }
-
-  filteredTasks.forEach(task => {
-    const taskArticle = document.createElement('article');
-    taskArticle.className = `task-item ${task.completed ? 'completed' : ''}`;
-
-    taskArticle.innerHTML = `
-      <div class="task-left">
-        <input 
-          type="checkbox" 
-          class="task-checkbox" 
-          ${task.completed ? 'checked' : ''}
-          onclick="toggleTask(${task.id})"
-        >
-        <div class="task-info">
-          <span class="task-text-title">${task.title}</span>
-          <div class="task-meta">
-            <span class="badge">${task.subject}</span>
-            <span>Priority: ${task.priority}</span>
-            <span>Due: ${task.date}</span>
+  } else {
+    filteredTasks.forEach(task => {
+      const item = document.createElement('article');
+      item.className = `task-item ${task.completed ? 'completed' : ''}`;
+      item.innerHTML = `
+        <div class="task-left">
+          <input 
+            type="checkbox" 
+            class="task-checkbox" 
+            ${task.completed ? 'checked' : ''}
+            data-id="${task.id}"
+          >
+          <div class="task-info">
+            <span class="task-text-title">${task.title}</span>
+            <div class="task-meta">
+              <span class="badge">${task.subject}</span>
+              <span>Priority: ${task.priority}</span>
+              <span>Due: ${task.date}</span>
+            </div>
           </div>
         </div>
-      </div>
-      <button class="delete-btn" onclick="deleteTask(${task.id})" aria-label="Delete task">&times;</button>
-    `;
+        <button class="delete-btn" data-id="${task.id}" aria-label="Delete task">&times;</button>
+      `;
+      taskList.appendChild(item);
+    });
 
-    taskList.appendChild(taskArticle);
-  });
+    // Clean event delegation for checkboxes and delete buttons
+    taskList.querySelectorAll('.task-checkbox').forEach(box => {
+      box.addEventListener('change', (e) => {
+        toggleTask(e.target.dataset.id);
+      });
+    });
+
+    taskList.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        deleteTask(e.target.dataset.id);
+      });
+    });
+  }
 
   updateMetrics();
-}
-
-function addTask(e) {
-  e.preventDefault();
-
-  const titleInput = document.getElementById('taskTitle');
-  const subjectInput = document.getElementById('taskSubject');
-  const priorityInput = document.getElementById('taskPriority');
-  const dateInput = document.getElementById('taskDate');
-
-  const newTask = {
-    id: Date.now(),
-    title: titleInput.value.trim(),
-    subject: subjectInput.value,
-    priority: priorityInput.value,
-    date: dateInput.value,
-    completed: false
-  };
-
-  tasks.push(newTask);
-  saveTasks();
-  renderTasks();
-  taskForm.reset();
-}
-
-function toggleTask(id) {
-  tasks = tasks.map(task => {
-    if (task.id === id) {
-      return { ...task, completed: !task.completed };
-    }
-    return task;
-  });
-  saveTasks();
-  renderTasks();
-}
-
-function deleteTask(id) {
-  tasks = tasks.filter(task => task.id !== id);
-  saveTasks();
-  renderTasks();
 }
 
 taskForm.addEventListener('submit', addTask);
@@ -148,4 +175,8 @@ menuToggle.addEventListener('click', () => {
   mainNav.classList.toggle('active');
 });
 
-renderTasks();
+// Window assignment to prevent any missing global references
+window.toggleTask = toggleTask;
+window.deleteTask = deleteTask;
+
+fetchTasks();
