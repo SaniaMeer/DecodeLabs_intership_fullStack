@@ -45,7 +45,7 @@ async function addTask(e) {
 
     const json = await res.json();
     if (json.success) {
-      tasks.push(json.data);
+      tasks.unshift(json.data);
       renderTasks();
       taskForm.reset();
     }
@@ -55,7 +55,7 @@ async function addTask(e) {
 }
 
 async function toggleTask(id) {
-  const task = tasks.find(t => String(t.id) === String(id));
+  const task = tasks.find(t => String(t._id || t.id) === String(id));
   if (!task) return;
 
   const targetStatus = !task.completed;
@@ -85,7 +85,7 @@ async function deleteTask(id) {
 
     const json = await res.json();
     if (json.success) {
-      tasks = tasks.filter(t => String(t.id) !== String(id));
+      tasks = tasks.filter(t => String(t._id || t.id) !== String(id));
       renderTasks();
     }
   } catch (err) {
@@ -119,6 +119,7 @@ function renderTasks() {
     taskList.innerHTML = '<p class="empty-message">No tasks found for this view.</p>';
   } else {
     filteredTasks.forEach(task => {
+      const taskId = task._id || task.id;
       const item = document.createElement('article');
       item.className = `task-item ${task.completed ? 'completed' : ''}`;
       item.innerHTML = `
@@ -127,7 +128,7 @@ function renderTasks() {
             type="checkbox" 
             class="task-checkbox" 
             ${task.completed ? 'checked' : ''}
-            data-id="${task.id}"
+            data-id="${taskId}"
           >
           <div class="task-info">
             <span class="task-text-title">${task.title}</span>
@@ -138,12 +139,11 @@ function renderTasks() {
             </div>
           </div>
         </div>
-        <button class="delete-btn" data-id="${task.id}" aria-label="Delete task">&times;</button>
+        <button class="delete-btn" data-id="${taskId}" aria-label="Delete task">&times;</button>
       `;
       taskList.appendChild(item);
     });
 
-    // Clean event delegation for checkboxes and delete buttons
     taskList.querySelectorAll('.task-checkbox').forEach(box => {
       box.addEventListener('change', (e) => {
         toggleTask(e.target.dataset.id);
@@ -175,7 +175,6 @@ menuToggle.addEventListener('click', () => {
   mainNav.classList.toggle('active');
 });
 
-// Window assignment to prevent any missing global references
 window.toggleTask = toggleTask;
 window.deleteTask = deleteTask;
 
